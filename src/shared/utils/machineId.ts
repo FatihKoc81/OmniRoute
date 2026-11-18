@@ -30,6 +30,22 @@ function getMachineIdRaw(): string {
   // Return cached result immediately (machine identity is stable at runtime)
   if (cachedRawId !== null) return cachedRawId;
 
+  // Termux / Android: use the persistent per-install machine ID.
+  if (process.env.PREFIX?.includes("com.termux") && process.env.HOME) {
+    try {
+      const filePath = `${process.env.HOME}/.config/omniroute/machine-id`;
+      if (existsSync(filePath)) {
+        const id = readFileSync(filePath, "utf8").trim().toLowerCase();
+        if (id) {
+          cachedRawId = id;
+          return id;
+        }
+      }
+    } catch {
+      // Continue to the existing platform fallbacks.
+    }
+  }
+
   // Strategy 1: Windows — REG.exe query for MachineGuid
   try {
     if (process.platform !== "win32") {
